@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}全景涨跌表 - 基金追踪器{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4><i class="bi bi-grid-3x3-gap-fill me-2"></i>全景涨跌表</h4>
+    <div class="d-flex gap-2 align-items-center">
+        <select id="daysSelect" class="form-select form-select-sm" style="width:auto">
+            <option value="10">近10天</option>
+            <option value="20" selected>近20天</option>
+            <option value="40">近40天</option>
+            <option value="60">近60天</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="loadOverview()">
+            <i class="bi bi-arrow-clockwise me-1"></i>刷新数据
+        </button>
+    </div>
+</div>
+
+<!-- 涨跌图例 -->
+<div class="mb-3 d-flex gap-3 small">
+    <span><span class="d-inline-block rounded" style="width:14px;height:14px;background:#fde8e8;vertical-align:middle"></span> 大涨 &ge;3%</span>
+    <span><span class="d-inline-block rounded" style="width:14px;height:14px;background:#fee2e2;vertical-align:middle"></span> 上涨 0~3%</span>
+    <span><span class="d-inline-block rounded" style="width:14px;height:14px;background:#f0fdf4;vertical-align:middle"></span> 下跌 -3%~0</span>
+    <span><span class="d-inline-block rounded" style="width:14px;height:14px;background:#dcfce7;vertical-align:middle"></span> 大跌 &le;-3%</span>
+</div>
+
+<!-- 全景表 -->
+<div class="card" style="overflow-x:auto">
+    <div class="card-body p-0" style="min-width:900px">
+        <table class="table table-bordered table-sm mb-0 overview-table" id="overviewTable">
+            <thead>
+                <tr id="overviewHeader">
+                    <th class="sticky-col" rowspan="2" style="min-width:180px;vertical-align:middle;text-align:center">基金名称</th>
+                    <th class="sticky-col" rowspan="2" style="min-width:70px;vertical-align:middle;text-align:center">最新净值</th>
+                </tr>
+            </thead>
+            <tbody id="overviewBody">
+                <tr><td colspan="100" class="text-center text-muted py-4">
+                    <i class="bi bi-hourglass-split me-2"></i>加载中...
+                </td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 底部汇总行 -->
+<div class="card mt-3" id="summaryCard" style="display:none">
+    <div class="card-body p-0" style="overflow-x:auto;min-width:900px">
+        <table class="table table-bordered table-sm mb-0">
+            <tbody id="summaryBody"></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/overview.js') }}?v=4"></script>
+{% endblock %}

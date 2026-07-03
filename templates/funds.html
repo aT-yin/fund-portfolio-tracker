@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}基金列表 - 基金追踪器{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4><i class="bi bi-list-ul me-2"></i>基金列表</h4>
+    <div class="d-flex gap-2">
+        <select id="categoryFilter" class="form-select form-select-sm" style="width: auto;">
+            <option value="">全部分类</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="loadFunds()">
+            <i class="bi bi-arrow-clockwise me-1"></i>刷新
+        </button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle" id="fundsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th style="cursor:pointer" onclick="sortTable('code')">代码 <i class="bi bi-arrow-down-up"></i></th>
+                        <th style="cursor:pointer" onclick="sortTable('name')">名称 <i class="bi bi-arrow-down-up"></i></th>
+                        <th style="cursor:pointer" onclick="sortTable('category')">分类 <i class="bi bi-arrow-down-up"></i></th>
+                        <th class="text-end" style="cursor:pointer" onclick="sortTable('nav')">最新净值 <i class="bi bi-arrow-down-up"></i></th>
+                        <th class="text-end" style="cursor:pointer" onclick="sortTable('change_pct')">涨跌幅 <i class="bi bi-arrow-down-up"></i></th>
+                        <th class="text-end">日期</th>
+                    </tr>
+                </thead>
+                <tbody id="fundsBody">
+                    <tr><td colspan="6" class="text-center text-muted py-4">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-3 g-2 text-center" id="summaryRow">
+    <div class="col"><span class="badge bg-danger" id="upBadge">0</span> 上涨</div>
+    <div class="col"><span class="badge bg-success" id="downBadge">0</span> 下跌</div>
+    <div class="col"><span class="badge bg-secondary" id="flatBadge">0</span> 持平</div>
+    <div class="col">平均 <span id="avgBadge">--</span></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/funds.js') }}"></script>
+{% endblock %}

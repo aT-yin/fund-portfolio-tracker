@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}历史净值 - 基金追踪器{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-4">
+        <label class="form-label">选择基金</label>
+        <select id="historyFund" class="form-select"></select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">起始日期</label>
+        <input type="date" id="startDate" class="form-control">
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">截止日期</label>
+        <input type="date" id="endDate" class="form-control">
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+        <button class="btn btn-primary w-100" onclick="loadHistory()">
+            <i class="bi bi-search me-1"></i>查询
+        </button>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-graph-up me-2"></i><span id="historyTitle">净值走势</span></h5>
+        <button class="btn btn-outline-secondary btn-sm" onclick="exportCSV()">
+            <i class="bi bi-download me-1"></i>导出CSV
+        </button>
+    </div>
+    <div class="card-body">
+        <canvas id="historyChart" height="250"></canvas>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-table me-2"></i>历史净值明细</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>日期</th>
+                        <th class="text-end">单位净值</th>
+                        <th class="text-end">涨跌幅</th>
+                        <th class="text-end">累计净值</th>
+                    </tr>
+                </thead>
+                <tbody id="historyBody">
+                    <tr><td colspan="4" class="text-center text-muted py-4">请选择基金并点击查询</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/history.js') }}"></script>
+{% endblock %}
