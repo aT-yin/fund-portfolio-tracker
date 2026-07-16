@@ -146,12 +146,12 @@ def overview_matrix():
     from services.fund_fetcher import fetch_all_realtime
 
     days = request.args.get("days", 20, type=int)
-    today = date.today().isoformat()  # e.g. "2026-07-03"
+    today = date.today().isoformat()
 
     funds = db.get_all_funds()
     conn = db.get_connection()
 
-    # 获取所有日期（取最近 N 个交易日）
+    # 获取所有日期
     all_dates = conn.execute("""
         SELECT DISTINCT date FROM nav_records
         ORDER BY date DESC
@@ -159,7 +159,7 @@ def overview_matrix():
     """, (days,)).fetchall()
     dates = sorted([r["date"] for r in all_dates])
 
-    # 如果今天不在历史数据中，尝试加入实时估值
+    # 实时估值
     is_realtime_today = today not in dates
     realtime_data = {}
     if is_realtime_today:
@@ -170,7 +170,7 @@ def overview_matrix():
         if realtime_data:
             dates.append(today)
 
-    # 获取所有净值记录
+    # 净值记录
     rows = conn.execute("""
         SELECT fund_code, date, change_pct, nav
         FROM nav_records
@@ -178,11 +178,25 @@ def overview_matrix():
         ORDER BY fund_code, date
     """.format(",".join("?" * len([d for d in dates if d != today]))), [d for d in dates if d != today]).fetchall()
 
+    # 破位检测：获取每只基金近40条记录用于计算
+    all_rows = conn.execute("""
+        SELECT fund_code, date, nav, change_pct
+        FROM nav_records
+        ORDER BY fund_code, date DESC
+    """).fetchall()
+
     conn.close()
 
     # 构建矩阵
     matrix = {}
     fund_nav = {}
+    fund_history = {}  # fund_code -> [nav, ...] 最新在前
+    for r in all_rows:
+        fc = r["fund_code"]
+        if fc not in fund_history:
+            fund_history[fc] = []
+        fund_history[fc].append({"date": r["date"], "nav": r["nav"], "change_pct": r["change_pct"]})
+
     for r in rows:
         fc = r["fund_code"]
         if fc not in matrix:
@@ -191,6 +205,36 @@ def overview_matrix():
         matrix[fc][r["date"]] = r["change_pct"]
         if r["nav"] > fund_nav.get(fc, 0):
             fund_nav[fc] = r["nav"]
+
+    # 破位检测逻辑
+    def detect_breakdown(history):
+        """检测是否破位"""
+        if len(history) < 10:
+            return {"status": "normal", "reason": ""}
+
+        latest_nav = history[0]["nav"]
+        navs = [h["nav"] for h in history]
+
+        # 1. 20日均线
+        ma20 = sum(navs[:20]) / min(20, len(navs)) if len(navs) >= 5 else latest_nav
+        # 2. 近10日最低点
+        recent_low = min(navs[:10])
+        # 3. 近5日趋势（连续下跌）
+        recent_changes = [h["change_pct"] for h in history[:5]]
+        down_days = sum(1 for c in recent_changes if c < 0)
+
+        below_ma20 = latest_nav < ma20
+        below_recent_low = latest_nav <= recent_low
+        consecutive_down = down_days >= 3
+
+        if below_ma20 and below_recent_low and consecutive_down:
+            return {"status": "breakdown", "reason": f"跌破MA20({ma20:.4f})+近期低点({recent_low:.4f})+连跌{down_days}日"}
+        elif below_ma20 and below_recent_low:
+            return {"status": "warning", "reason": f"跌破MA20({ma20:.4f})+近期低点({recent_low:.4f})"}
+        elif below_ma20:
+            return {"status": "caution", "reason": f"跌破MA20({ma20:.4f})"}
+        else:
+            return {"status": "normal", "reason": ""}
 
     # 组装结果
     result = {
@@ -203,10 +247,13 @@ def overview_matrix():
         row_data = matrix.get(code, {})
         values = [row_data.get(d, None) for d in dates]
 
-        # 今天用实时估值替换
         if is_realtime_today and code in realtime_data:
             values[-1] = realtime_data[code]["change_pct"]
             fund_nav[code] = realtime_data[code]["estimated_nav"]
+
+        # 破位检测
+        history = fund_history.get(code, [])
+        bd = detect_breakdown(history)
 
         result["funds"].append({
             "code": code,
@@ -214,6 +261,7 @@ def overview_matrix():
             "category": f["category"],
             "nav": fund_nav.get(code, 0),
             "values": values,
+            "breakdown": bd,
         })
 
     return jsonify({"success": True, "data": result})

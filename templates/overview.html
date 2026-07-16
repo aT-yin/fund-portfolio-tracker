@@ -18,11 +18,16 @@
 </div>
 
 <!-- 涨跌图例 -->
-<div class="mb-3 d-flex gap-3 small">
+<div class="mb-2 d-flex gap-3 small">
     <span><span class="d-inline-block rounded" style="width:14px;height:14px;background:#fde8e8;vertical-align:middle"></span> 大涨 &ge;3%</span>
     <span><span class="d-inline-block rounded" style="width:14px;height:14px;background:#fee2e2;vertical-align:middle"></span> 上涨 0~3%</span>
     <span><span class="d-inline-block rounded" style="width:14px;height:14px;background:#f0fdf4;vertical-align:middle"></span> 下跌 -3%~0</span>
     <span><span class="d-inline-block rounded" style="width:14px;height:14px;background:#dcfce7;vertical-align:middle"></span> 大跌 &le;-3%</span>
+    <span class="ms-3 border-start ps-3">
+        <span class="badge bg-danger" style="font-size:0.65rem">破位</span> 跌破MA20+近期低点+连跌
+        <span class="badge bg-warning text-dark ms-1" style="font-size:0.65rem">警告</span> 跌破MA20+近期低点
+        <span class="badge ms-1" style="font-size:0.65rem;background:#fed7aa;color:#9a3412">注意</span> 跌破MA20
+    </span>
 </div>
 
 <!-- 全景表 -->
@@ -55,5 +60,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/overview.js') }}?v=4"></script>
+<script src="{{ url_for('static', filename='js/overview.js') }}?v=5"></script>
 {% endblock %}

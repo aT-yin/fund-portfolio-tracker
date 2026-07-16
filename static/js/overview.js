@@ -31,7 +31,7 @@ function renderOverview(data) {
     const isRealtime = data.is_realtime;
     const realtimeIdx = isRealtime ? dates.length - 1 : -1;
 
-    // 构建表头：分类 | 基金名称 | 最新净值 | 日期1 | 日期2 | ...
+    // 构建表头：分类 | 基金名称 | 最新净值 | 破位 | 日期1 | 日期2 | ...
     const header = document.getElementById('overviewHeader');
     const dateHeaders = dates.map((d, i) => {
         const badge = (i === realtimeIdx) ? ' <span class="badge bg-warning text-dark" style="font-size:0.6rem">实时</span>' : '';
@@ -43,6 +43,7 @@ function renderOverview(data) {
         <th style="min-width:50px;text-align:center;vertical-align:middle;position:sticky;left:0;z-index:2;background:#f8f9fa"></th>
         <th style="min-width:180px;text-align:center;vertical-align:middle;position:sticky;left:50px;z-index:2;background:#f8f9fa">基金名称</th>
         <th style="min-width:80px;text-align:center;vertical-align:middle;position:sticky;left:230px;z-index:2;background:#f8f9fa">最新净值</th>
+        <th style="min-width:55px;text-align:center;vertical-align:middle;position:sticky;left:310px;z-index:2;background:#f8f9fa;font-size:0.75rem">状态</th>
         ${dateHeaders}
     `;
 
@@ -68,12 +69,27 @@ function renderOverview(data) {
                 ? `<td rowspan="${items.length}" class="category-cell text-center align-middle" style="position:sticky;left:0;z-index:1;background:#fff;min-width:0;width:50px;font-size:0.75rem">${category}</td>`
                 : '';
 
-            html += `<tr class="fund-row" data-category="${category}">
+            const bd = fund.breakdown || {};
+            let bdIcon = '', bdTip = '', bdRowClass = '';
+            if (bd.status === 'breakdown') {
+                bdIcon = '<span class="badge bg-danger" style="font-size:0.65rem">破位</span>';
+                bdTip = bd.reason;
+                bdRowClass = 'background:#fff5f5';
+            } else if (bd.status === 'warning') {
+                bdIcon = '<span class="badge bg-warning text-dark" style="font-size:0.65rem">警告</span>';
+                bdTip = bd.reason;
+            } else if (bd.status === 'caution') {
+                bdIcon = '<span class="badge" style="font-size:0.65rem;background:#fed7aa;color:#9a3412">注意</span>';
+                bdTip = bd.reason;
+            }
+
+            html += `<tr class="fund-row" data-category="${category}" style="${bdRowClass}">
                 ${catCell}
-                <td style="position:sticky;left:50px;z-index:1;background:#fff;font-size:0.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px" title="${fund.name}">
+                <td style="position:sticky;left:50px;z-index:1;background:inherit;font-size:0.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px" title="${fund.name}">
                     <span class="text-muted small me-1">${fund.code}</span>${fund.name.replace(/混合发起C|混合C|ETF联接C|ETF|指数C|LOF A|指数LOF A|联接C/g, '')}
                 </td>
-                <td class="text-end fw-bold" style="position:sticky;left:230px;z-index:1;background:#fff;font-size:0.82rem">${navText}</td>
+                <td class="text-end fw-bold" style="position:sticky;left:230px;z-index:1;background:inherit;font-size:0.82rem">${navText}</td>
+                <td style="position:sticky;left:310px;z-index:1;background:inherit;text-align:center" title="${bdTip}">${bdIcon}</td>
                 ${values.map((v, vi) => {
                     if (v === null || v === undefined) {
                         const rtBg = (vi === realtimeIdx) ? 'background:#fffbeb;border-left:3px solid #f59e0b' : '';
@@ -99,7 +115,7 @@ function renderOverview(data) {
 }
 
 function renderSummary(dates, funds) {
-    let html = '<tr><th colspan="3" class="text-end" style="font-size:0.8rem">当日平均</th>';
+    let html = '<tr><th colspan="3" class="text-end" style="font-size:0.8rem">当日平均</th><th style="font-size:0.75rem"></th>';
 
     dates.forEach((d, i) => {
         const values = funds.map(f => f.values[i]).filter(v => v !== null && v !== undefined);
